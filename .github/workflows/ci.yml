@@ -12,7 +12,9 @@ on:
       - '!.claude/**'
       - '!docs/**'
       - '!.github/**'
-      - '!README.md'
+      # Markdown at the top level (README, CONTRIBUTING, RELEASING, agent
+      # instructions) does not change a module; * does not match /.
+      - '!*.md'
       - '.github/workflows/ci.yml'
       - '.github/Gitversion.yml'
     branches:
@@ -23,7 +25,9 @@ on:
       - '!.claude/**'
       - '!docs/**'
       - '!.github/**'
-      - '!README.md'
+      # Markdown at the top level (README, CONTRIBUTING, RELEASING, agent
+      # instructions) does not change a module; * does not match /.
+      - '!*.md'
       - '.github/workflows/ci.yml'
       - '.github/Gitversion.yml'
     branches:
@@ -247,12 +251,12 @@ jobs:
         ref: ${{ github.event.ref }}
         fetch-depth: 0
     - name: Install GitVersion
-      uses: gittools/actions/gitversion/setup@v3.1.11
+      uses: gittools/actions/gitversion/setup@v3.2.1
       with:
         versionSpec: '6.0.x'
     - name: Calculate Version
       id: calculate_version
-      uses: gittools/actions/gitversion/execute@v3.1.11
+      uses: gittools/actions/gitversion/execute@v3.2.1
       with:
         useConfigFile: true
         disableCache: true
