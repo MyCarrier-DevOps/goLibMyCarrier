@@ -286,8 +286,8 @@ the correct control plane so the caller can pick the matching
 | # | Pattern in `appName` | Instance | Use case |
 |---|---|---|---|
 | 1 | contains `-offload-` | `InstanceDev` | Legacy feature offload (any env shape) |
-| 2 | prefix `development-dev-`, `development-preprod-`, `development-lab-dev-` or `development-lab-preprod-` | `InstanceMgmt` | Management-instance non-prod: legacy dev / preprod and MyCarrier-Product lab tier |
-| 3 | prefix `labs-lab-dev-` or `labs-lab-preprod-` | `InstanceMgmt` | Labs-cluster apps (`labs-<env>-<svc>`), registered on the management Argo CD; the `development-lab-*` names stay routed here until retired |
+| 2 | prefix `development-dev-` or `development-preprod-` | `InstanceMgmt` | Management-instance non-prod: legacy dev / preprod |
+| 3 | prefix `labs-lab-dev-` or `labs-lab-preprod-` | `InstanceMgmt` | Labs-cluster apps (`labs-<env>-<svc>`), registered on the management Argo CD (the retired `development-lab-*` names now fall through to `InstanceDev`) |
 | 4 | prefix `production-csp-`, `production-prod-`, `production-dev-` or `production-preprod-` | `InstanceMgmt` | Prod cluster selector (`production-csp` renamed to `production` at the 2026-11-26 DR; both accepted) |
 | 5 | suffix `-prod` (NOT `-preprod`) | `InstanceProd` | New `mc-environment` scheme prod |
 | 6 | _otherwise_ (default) | `InstanceDev` | New `mc-environment` scheme dev / preprod / feature |

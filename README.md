@@ -100,6 +100,17 @@ version, so the sibling modules get the minor too. [RELEASING.md](RELEASING.md) 
 version") says how to make one: `+semver: minor` in the squash commit message, or a
 one-release `next-version` floor in `.github/Gitversion.yml`.
 
+### `repocanon` and `argocdclient`: the `development-lab-*` names are retired — since `v1.7.0`
+
+The labs cutover finished on 2026-12-02: the lab apps now run only as `labs-<env>-<svc>`, and no
+`development-lab-*` Application is left. This release drops the old names that `v1.6.0` kept as
+a fallback.
+
+| What changed, for `lab-dev` and `lab-preprod` only | `v1.6.x` | Since `v1.7.0` | Migration |
+|---|---|---|---|
+| `Names.ArgoCDAppNameCandidates`, chart not `mc-environment` | `[labs-<env>-<svc>, development-<env>-<svc>]` | `[labs-<env>-<svc>]` | None after the cutover. A caller that still finds a `development-lab-*` app is looking at a leftover. |
+| `argocdclient.RouteInstance` for `development-lab-dev-*` and `development-lab-preprod-*` | `InstanceMgmt` | `InstanceDev`, the default | None: no app has these names. |
+
 ### `repocanon` and `argocdclient`: the lab environments move to the labs cluster — since `v1.6.0`
 
 The two lab environments, `lab-dev` and `lab-preprod`, move from the development cluster to a
@@ -130,7 +141,7 @@ These consumers can bump any time:
 | What changed, for `lab-dev` and `lab-preprod` only | Before | Since `v1.6.0` | Migration |
 |---|---|---|---|
 | `Names.ArgoCDAppName`, chart not `mc-environment` | `development-<env>-<svc>` | `labs-<env>-<svc>` | Bump at the cutover. A caller that must work before and after it uses `ArgoCDAppNameCandidates`. |
-| `Names.ArgoCDAppNameCandidates`, chart not `mc-environment` | `[development-<env>-<svc>]` | `[labs-<env>-<svc>, development-<env>-<svc>]` | None. Probe in order, as for prod. The old name is dropped after the cutover (#128). |
+| `Names.ArgoCDAppNameCandidates`, chart not `mc-environment` | `[development-<env>-<svc>]` | `[labs-<env>-<svc>, development-<env>-<svc>]` | None. Probe in order, as for prod. `v1.7.0` drops the old name. |
 | `MetaEnvFor` | `dev` | The environment itself (`lab-dev`, `lab-preprod`), matching GitOps-labs' `Apps/<env>-<appstack>` | Bump at the cutover. |
 | `ClusterFor` | `development` | `labs` (new constant `LabsCluster`) | Bump at the cutover, when the `labs` cluster is registered with Argo CD. |
 | `Names.ArgoCDAppNames` L1, every chart including `mc-environment` | `development-dev-<appStack>` | `labs-<env>-<appStack>` | Bump at the cutover. L2 is unchanged. |

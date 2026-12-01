@@ -109,7 +109,7 @@ that workflow YAML and Go consumers stay in lock-step.
 | `chartType == "mc-environment"` | `{svc}-{env}` | New unified scheme (any env) |
 | `environment` starts with `feature` | `{svc}-offload-{env}` | Legacy feature offload |
 | `environment == "prod"` | `production-csp-prod-{svc}` | Legacy prod cluster selector. After the 2026-11-26 DR rename the cluster is `production`; `ArgoCDAppNameCandidates` returns both `production-csp-prod-{svc}` and `production-prod-{svc}` (legacy first) |
-| `environment` is `lab-dev` or `lab-preprod` | `labs-{env}-{svc}` | The labs cluster, since `v1.6.0`. Until the old names are retired, `ArgoCDAppNameCandidates` returns `labs-{env}-{svc}`, then `development-{env}-{svc}`. See the repository README's Breaking changes. |
+| `environment` is `lab-dev` or `lab-preprod` | `labs-{env}-{svc}` | The labs cluster, since `v1.6.0`. Since `v1.7.0`, `ArgoCDAppNameCandidates` returns only `labs-{env}-{svc}`; `v1.6.x` also returned the retired `development-{env}-{svc}`. See the repository README's Breaking changes. |
 | _otherwise_ | `development-{env}-{svc}` | Legacy dev / preprod default |
 
 `environment` and `chartType` are lowercased + whitespace-trimmed before
