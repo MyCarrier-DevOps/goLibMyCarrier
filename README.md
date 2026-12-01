@@ -100,6 +100,38 @@ version, so the sibling modules get the minor too. [RELEASING.md](RELEASING.md) 
 version") says how to make one: `+semver: minor` in the squash commit message, or a
 one-release `next-version` floor in `.github/Gitversion.yml`.
 
+### `repocanon` and `argocdclient`: the lab environments move to the labs cluster — since `v1.6.0`
+
+The two lab environments, `lab-dev` and `lab-preprod`, move from the development cluster to a
+cluster of their own, `labs`, with their apps in GitOps-labs. For those two environments only,
+`repocanon` now gives the labs cluster's names and buckets. Every other environment is unchanged.
+
+The API is unchanged. What breaks is the timing. Until the labs cutover, the lab apps exist only
+under their old `development-lab-*` names on the `development` cluster. A consumer that resolves
+a lab app by one name with no fallback, or that uses `MetaEnvFor` or `ClusterFor` for a lab
+environment, would look for apps, GitOps paths and a cluster that don't exist yet.
+
+**Don't bump deploy-reporter, gitops-rollback or MC.TestEngine DeployVerifier to `v1.6.0` or
+later before the labs cutover.** The cutover is step C of ManagementInfra
+`docs/superpowers/plans/2026-11-30-labs-cluster-rollout.md`. Every module releases at the shared
+version, so this also applies to a bump made for any other reason.
+
+These consumers can bump any time:
+- pipeline-api, which probes the candidate list;
+- canary-coordinator, which uses `RouteInstance` only;
+- autotriggertests, Slippy and MC.TestEngine Worker, which use `FromRaw` only.
+
+| What changed, for `lab-dev` and `lab-preprod` only | Before | Since `v1.6.0` | Migration |
+|---|---|---|---|
+| `Names.ArgoCDAppName`, chart not `mc-environment` | `development-<env>-<svc>` | `labs-<env>-<svc>` | Bump at the cutover. A caller that must work before and after it uses `ArgoCDAppNameCandidates`. |
+| `Names.ArgoCDAppNameCandidates`, chart not `mc-environment` | `[development-<env>-<svc>]` | `[labs-<env>-<svc>, development-<env>-<svc>]` | None. Probe in order, as for prod. The old name is dropped after the cutover (#128). |
+| `MetaEnvFor` | `dev` | The environment itself (`lab-dev`, `lab-preprod`), matching GitOps-labs' `Apps/<env>-<appstack>` | Bump at the cutover. |
+| `ClusterFor` | `development` | `labs` (new constant `LabsCluster`) | Bump at the cutover, when the `labs` cluster is registered with Argo CD. |
+| `argocdclient.RouteInstance` for `labs-lab-dev-*` and `labs-lab-preprod-*` | `InstanceDev`, the default; no app had these names | `InstanceMgmt` | None. |
+
+An `mc-environment` chart on a lab environment keeps `<svc>-<env>`; the pipeline refuses that
+combination.
+
 ### `slippy`: the ClickHouse slip store is removed — since `v1.5.0` (DEVOPS-343)
 
 Postgres has been the only operational slip store since DEVOPS-127. The ClickHouse store, its
