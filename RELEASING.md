@@ -61,7 +61,9 @@ gh workflow run ci.yml --ref <branch> -f release=true
 Without `release`, a manual run on a branch runs the checks and releases nothing.
 
 The run releases a prerelease of every module: `vX.Y.Z-<branch>.<n>`, where `<branch>` is the
-branch name with `/` replaced by `-`, and `<n>` is the number of commits since `main`. A
+branch name in lowercase, with every character other than `a-z`, `0-9` and `-` (`/` included)
+replaced by `-`, and `<n>` is the number of commits since `main` (at least 1). So
+`fix/Foo_bar` gives `vX.Y.Z-fix-foo-bar.<n>`. A
 `feature/…` branch raises the minor number, so after `v1.5.20` its prereleases are `v1.6.0-…`.
 Try the change in a consumer before you merge:
 

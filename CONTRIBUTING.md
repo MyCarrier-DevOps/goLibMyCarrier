@@ -39,7 +39,12 @@ ruleset bypass. That includes a pull request that edits only the agent instructi
    make test PKG=<module>
    ```
 
-   `slippy` has integration tests that need Docker:
+   `postgres`, `postgresmigrator` and `slippy` have tests that start containers, so Docker
+   (or another container runtime) must be running for `make test` and `make check-coverage`
+   on them. On Rancher Desktop, set `DOCKER_HOST` as the comment above `check-coverage` in the
+   [makefile](makefile) shows. Without a container runtime, `cd <module> && go test -short ./...`
+   skips those tests; CI still runs them. `slippy` also has tests behind the `integration`
+   build tag, which CI runs too:
 
    ```bash
    cd slippy && go test -tags integration -count=1 -timeout 10m ./...
@@ -48,6 +53,7 @@ ruleset bypass. That includes a pull request that edits only the agent instructi
 3. Run the other checks CI runs:
 
    ```bash
+   make install-tools
    make fmt
    make lint PKG=<module>
    make tidy
@@ -57,7 +63,8 @@ ruleset bypass. That includes a pull request that edits only the agent instructi
 
    CI fails "Unit tests status check" when a module's total coverage is below 75%.
    `make check-coverage` runs the same gate, with the same threshold and the same exclusion
-   of test fixture packages.
+   of test fixture packages. `make install-tools` installs the pinned golangci-lint, which
+   `make fmt` uses but does not install.
 
 4. Open a pull request to `main`.
 
@@ -71,7 +78,11 @@ Some modules use other modules of this repository through `replace => ../<module
 `go.mod` (`slippy`, `github`, `clickhousemigrator`, `postgresmigrator`). Inside the repository
 they build against the sibling code on the branch. A consumer gets the sibling version
 written in the `require` line instead. When you change a module that another module needs,
-check that the `require` line points at a release with your change. DEVOPS-616 removes these
+consumers get your change only after the `require` line points at a release that contains
+it, and that release exists only after your merge. So raise the `require` line in a follow-up
+pull request (`go get github.com/MyCarrier-DevOps/goLibMyCarrier/<module>@vX.Y.Z`, then
+`make tidy`), and point it at a release from `main`, not at a prerelease. Dependabot ignores
+the modules of this repository, so nothing raises the line for you. DEVOPS-616 removes these
 `replace` directives.
 
 ## Breaking changes
