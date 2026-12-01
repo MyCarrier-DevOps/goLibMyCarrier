@@ -287,12 +287,13 @@ the correct control plane so the caller can pick the matching
 |---|---|---|---|
 | 1 | contains `-offload-` | `InstanceDev` | Legacy feature offload (any env shape) |
 | 2 | prefix `development-dev-`, `development-preprod-`, `development-lab-dev-` or `development-lab-preprod-` | `InstanceMgmt` | Management-instance non-prod: legacy dev / preprod and MyCarrier-Product lab tier |
-| 3 | prefix `production-csp-`, `production-prod-`, `production-dev-` or `production-preprod-` | `InstanceMgmt` | Prod cluster selector (`production-csp` renamed to `production` at the 2026-11-26 DR; both accepted) |
-| 4 | suffix `-prod` (NOT `-preprod`) | `InstanceProd` | New `mc-environment` scheme prod |
-| 5 | _otherwise_ (default) | `InstanceDev` | New `mc-environment` scheme dev / preprod / feature |
+| 3 | prefix `labs-lab-dev-` or `labs-lab-preprod-` | `InstanceMgmt` | Labs-cluster apps (`labs-<env>-<svc>`), registered on the management Argo CD; the `development-lab-*` names stay routed here until retired |
+| 4 | prefix `production-csp-`, `production-prod-`, `production-dev-` or `production-preprod-` | `InstanceMgmt` | Prod cluster selector (`production-csp` renamed to `production` at the 2026-11-26 DR; both accepted) |
+| 5 | suffix `-prod` (NOT `-preprod`) | `InstanceProd` | New `mc-environment` scheme prod |
+| 6 | _otherwise_ (default) | `InstanceDev` | New `mc-environment` scheme dev / preprod / feature |
 
 Empty `appName` returns `InstanceDev`. The `-preprod` carve-out for rule
-4 prevents preprod app names from mis-routing to PROD even though they
+5 prevents preprod app names from mis-routing to PROD even though they
 match `-prod` as a substring.
 
 The `Instance.String()` method returns the canonical short label
@@ -318,9 +319,11 @@ routing free-function avoids forcing every caller to construct a
 | `mycarrier-frontend-offload-feature20` | `InstanceDev` | rule 1 (offload) |
 | `development-dev-mycarrier-frontend` | `InstanceMgmt` | rule 2 |
 | `development-preprod-mycarrier-frontend` | `InstanceMgmt` | rule 2 |
-| `production-csp-prod-mycarrier-frontend` | `InstanceMgmt` | rule 3 |
-| `mycarrier-frontend-prod` | `InstanceProd` | rule 4 |
-| `mycarrier-frontend-preprod` | `InstanceDev` | rule 4 carve-out → default |
+| `labs-lab-dev-pythonexample` | `InstanceMgmt` | rule 3 |
+| `labs-lab-dev-pythonexample-offload-feature1` | `InstanceDev` | rule 1 (offload) |
+| `production-csp-prod-mycarrier-frontend` | `InstanceMgmt` | rule 4 |
+| `mycarrier-frontend-prod` | `InstanceProd` | rule 5 |
+| `mycarrier-frontend-preprod` | `InstanceDev` | rule 5 carve-out → default |
 | `mycarrier-frontend-dev` | `InstanceDev` | default |
 | `mycarrier-frontend-feature20` | `InstanceDev` | default (new scheme feature) |
 | `""` | `InstanceDev` | empty fallback |

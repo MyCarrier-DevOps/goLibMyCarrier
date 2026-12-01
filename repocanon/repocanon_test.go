@@ -436,6 +436,9 @@ func TestMetaEnvFor(t *testing.T) {
 		{name: "empty", env: "", want: "dev"},
 		{name: "mixed-case PROD", env: "PROD", want: "prod"},
 		{name: "whitespace prod", env: "  prod  ", want: "prod"},
+		{name: "lab-dev", env: "lab-dev", want: "lab-dev"},
+		{name: "lab-preprod mixed case", env: " Lab-Preprod ", want: "lab-preprod"},
+		{name: "unknown lab env stays dev", env: "lab-x", want: "dev"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -460,6 +463,9 @@ func TestClusterFor(t *testing.T) {
 		{name: "unknown falls back to development", metaEnv: "wat", want: "development"},
 		{name: "empty falls back to development", metaEnv: "", want: "development"},
 		{name: "mixed-case PROD", metaEnv: "PROD", want: "production-csp"},
+		{name: "lab-dev", metaEnv: "lab-dev", want: "labs"},
+		{name: "lab-preprod mixed case", metaEnv: " Lab-Preprod ", want: "labs"},
+		{name: "unknown lab env falls back", metaEnv: "lab-x", want: "development"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -643,6 +649,7 @@ func TestClusterCandidates(t *testing.T) {
 		{" PROD ", []string{"production-csp", "production"}},
 		{"dev", []string{"development"}},
 		{"", []string{"development"}},
+		{"lab-dev", []string{"labs"}},
 	}
 	for _, tt := range tests {
 		got := ClusterCandidates(tt.metaEnv)
@@ -687,6 +694,22 @@ func TestArgoCDAppNameCandidates(t *testing.T) {
 		{"preprod legacy", "example", "preprod", "", []string{"development-preprod-example"}},
 		{"feature offload", "example", "feature7", "mycarrier-helm", []string{"example-offload-feature7"}},
 		{"empty service", "", "prod", "mycarrier-helm", nil},
+		{
+			"lab-preprod helm",
+			"pythonexample",
+			"lab-preprod",
+			"mycarrier-helm",
+			[]string{"labs-lab-preprod-pythonexample", "development-lab-preprod-pythonexample"},
+		},
+		{
+			"lab-dev empty chart mixed case",
+			"pythonexample",
+			" Lab-Dev ",
+			"",
+			[]string{"labs-lab-dev-pythonexample", "development-lab-dev-pythonexample"},
+		},
+		{"lab-dev mc-environment unchanged", "example", "lab-dev", "mc-environment", []string{"example-lab-dev"}},
+		{"unknown lab env legacy", "example", "lab-x", "mycarrier-helm", []string{"development-lab-x-example"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -704,5 +727,46 @@ func TestArgoCDAppNameCandidates(t *testing.T) {
 				t.Errorf("first candidate %q != ArgoCDAppName %q", got[0], n.ArgoCDAppName(tt.env, tt.chart))
 			}
 		})
+	}
+}
+
+// TestArgoCDAppNameLabs pins the labs-<env>-<svc> names for the lab
+// environments (labs cluster) and that other environments are unchanged.
+func TestArgoCDAppNameLabs(t *testing.T) {
+	py := Names{Service: "pythonexample"}
+	tests := []struct {
+		env, chart, want string
+	}{
+		{"lab-dev", "mycarrier-helm", "labs-lab-dev-pythonexample"},
+		{"lab-preprod", "mycarrier-helm", "labs-lab-preprod-pythonexample"},
+		{" LAB-DEV ", "", "labs-lab-dev-pythonexample"},
+		{"lab-dev", "mc-environment", "pythonexample-lab-dev"},
+		{"dev", "mycarrier-helm", "development-dev-pythonexample"},
+		{"lab-x", "mycarrier-helm", "development-lab-x-pythonexample"},
+	}
+	for _, tt := range tests {
+		if got := py.ArgoCDAppName(tt.env, tt.chart); got != tt.want {
+			t.Errorf("ArgoCDAppName(%q, %q) = %q, want %q", tt.env, tt.chart, got, tt.want)
+		}
+	}
+	if got := (Names{}).ArgoCDAppName("lab-dev", "mycarrier-helm"); got != "" {
+		t.Errorf("empty service = %q, want empty", got)
+	}
+}
+
+// TestArgoCDAppNamesLabs: for lab envs L1 is "labs-<env>-<appStack>", the
+// same shape as the labs bootstrapper's POC Applications; no L2 for helm.
+func TestArgoCDAppNamesLabs(t *testing.T) {
+	l1, l2, has := (Names{}).ArgoCDAppNames("lab-dev", "mycarrier-helm", "pythonexample")
+	if l1 != "labs-lab-dev-pythonexample" || l2 != "" || has {
+		t.Errorf("got (%q, %q, %v)", l1, l2, has)
+	}
+	l1, l2, has = (Names{}).ArgoCDAppNames("lab-preprod", "mc-environment", "mycarrier")
+	if l1 != "labs-lab-preprod-mycarrier" || l2 != "mycarrier-lab-preprod" || !has {
+		t.Errorf("got (%q, %q, %v)", l1, l2, has)
+	}
+	l1, _, _ = (Names{}).ArgoCDAppNames("dev", "mycarrier-helm", "mycarrier")
+	if l1 != "development-dev-mycarrier" {
+		t.Errorf("dev L1 changed: %q", l1)
 	}
 }

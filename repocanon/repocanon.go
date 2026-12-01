@@ -110,27 +110,49 @@ func FromRaw(raw string) Names {
 	}
 }
 
+// LabsCluster is the ArgoCD cluster name the isolated labs cluster is
+// registered under; it hosts the lab environments (lab-dev, lab-preprod).
+const LabsCluster = "labs"
+
+// isLabEnv reports whether env (already lowercased and trimmed) is one of the
+// two lab environments served by the labs cluster. Only these two match; a
+// broad "lab-" prefix is deliberately avoided.
+func isLabEnv(env string) bool {
+	return env == "lab-dev" || env == "lab-preprod"
+}
+
 // MetaEnvFor maps a deploy environment to its gitops "metaEnv" bucket.
-// Returns "prod" when env == "prod", otherwise "dev". The gitops repo
-// layout uses Apps/<metaEnv>-<appstack>/ for child paths.
+// Returns "prod" when env == "prod", the environment itself for the lab
+// environments ("lab-dev", "lab-preprod"; their GitOps-labs directories are
+// Apps/<env>-<appstack>), otherwise "dev". The gitops repo layout uses
+// Apps/<metaEnv>-<appstack>/ for child paths.
 //
 // Input is lowercased and whitespace-trimmed before comparison.
 func MetaEnvFor(environment string) string {
-	if strings.ToLower(strings.TrimSpace(environment)) == "prod" {
+	env := strings.ToLower(strings.TrimSpace(environment))
+	if env == "prod" {
 		return "prod"
+	}
+	if isLabEnv(env) {
+		return env
 	}
 	return "dev"
 }
 
 // ClusterFor maps a gitops metaEnv to the ArgoCD cluster name (from Vault
-// clusterSecrets/<env>.name). "prod" -> "production-csp"; "dev" -> "development".
+// clusterSecrets/<env>.name). "prod" -> "production-csp"; "dev" -> "development";
+// "lab-dev" and "lab-preprod" -> "labs".
 // Falls back to "development" for unknown metaEnvs (matches the cluster
 // generator's non-prod default).
 //
 // Input is lowercased and whitespace-trimmed before comparison.
 func ClusterFor(metaEnv string) string {
-	if strings.ToLower(strings.TrimSpace(metaEnv)) == "prod" {
+	m := strings.ToLower(strings.TrimSpace(metaEnv))
+	if m == "prod" {
 		return LegacyProdCluster
+	}
+	if isLabEnv(m) {
+		return LabsCluster
 	}
 	return "development"
 }
@@ -205,7 +227,11 @@ func (n Names) ArgoCDAppNames(environment, chartType, appStack string) (l1, l2 s
 //	chartType == "mc-environment"     → "{svc}-{env}"
 //	environment startswith "feature"  → "{svc}-offload-{env}"      (legacy)
 //	environment == "prod"             → "production-csp-prod-{svc}" (legacy)
+//	environment is lab-dev/lab-preprod → "labs-{env}-{svc}"         (labs cluster)
 //	otherwise                          → "development-{env}-{svc}"  (legacy)
+//
+// The labs rule applies after the mc-environment rule, so an mc-environment
+// chart on a lab env keeps "{svc}-{env}" (the pipeline refuses that combination).
 //
 // Empty Service returns empty string — callers must validate emptiness
 // before passing the result to ArgoCD/Kubernetes APIs (no nonsense names
@@ -238,13 +264,18 @@ func (n Names) ArgoCDAppName(environment, chartType string) string {
 	if env == "prod" {
 		return LegacyProdCluster + "-prod-" + n.Service
 	}
+	if isLabEnv(env) {
+		return LabsCluster + "-" + env + "-" + n.Service
+	}
 	return "development-" + env + "-" + n.Service
 }
 
 // ArgoCDAppNameCandidates returns the ordered app names to probe for the
 // deploy. The first element always equals ArgoCDAppName (legacy name); for
 // the legacy prod branch (env "prod", chart not mc-environment) a second
-// element with the renamed cluster ("production-prod-{svc}") follows.
+// element with the renamed cluster ("production-prod-{svc}") follows. For the
+// lab environments the first element is "labs-{env}-{svc}" and the second the
+// pre-move "development-{env}-{svc}" (kept until the old names are retired).
 // Empty Service returns nil.
 func (n Names) ArgoCDAppNameCandidates(environment, chartType string) []string {
 	first := n.ArgoCDAppName(environment, chartType)
@@ -253,6 +284,10 @@ func (n Names) ArgoCDAppNameCandidates(environment, chartType string) []string {
 	}
 	if strings.HasPrefix(first, LegacyProdCluster+"-prod-") {
 		return []string{first, RenamedProdCluster + "-prod-" + n.Service}
+	}
+	if strings.HasPrefix(first, LabsCluster+"-") {
+		env := strings.ToLower(strings.TrimSpace(environment))
+		return []string{first, "development-" + env + "-" + n.Service}
 	}
 	return []string{first}
 }
