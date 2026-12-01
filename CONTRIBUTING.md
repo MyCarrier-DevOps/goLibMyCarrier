@@ -30,9 +30,9 @@ ruleset bypass. That includes a pull request that edits only the agent instructi
 
 ## Make a change
 
-1. Create a branch from `main`. A branch named `feature/…`, `feat/…`, `fix/…` or `hotfix/…`
-   also gets CI on every push and a prerelease tag ([RELEASING.md](RELEASING.md)). Any other
-   name gets CI only through its pull request.
+1. Create a branch from `main`. A push to the branch runs no CI: the checks run through its
+   pull request. To try the change in a consumer before the merge, release a prerelease by
+   hand ([RELEASING.md](RELEASING.md), "Prereleases").
 2. Write tests next to the code. Run them with the race detector:
 
    ```bash

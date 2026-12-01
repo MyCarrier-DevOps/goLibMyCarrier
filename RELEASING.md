@@ -15,6 +15,9 @@ unless the push changes only `docs/**`, `.claude/**`, Markdown files at the top 
 * lint and the vulnerability scan of every module;
 * `integration-test-slippy`.
 
+A push to any other branch runs no workflow and releases nothing. A pull request to `main`
+runs the checks but never releases.
+
 A push that CI skips releases nothing. Re-run the workflow from the Actions tab
 (`workflow_dispatch` on `main`) to release the current `main`. The tags are created only if
 they do not exist yet, so a re-run never tags twice.
@@ -47,17 +50,28 @@ GitVersion 6.0 computes the version from the tags, with
 
 ## Prereleases
 
-A push to a branch named `feature/…`, `feat/…`, `fix/…` or `hotfix/…` releases a prerelease of
-every module: `vX.Y.Z-<branch>.<n>`, where `<branch>` is the branch name with `/` replaced by
-`-`, and `<n>` is the number of commits since `main`. A `feature/…` branch raises the minor
-number, so after `v1.5.20` its prereleases are `v1.6.0-…`. Use a prerelease to try a change
-in a consumer before you merge:
+A branch releases only when you run the workflow by hand with `release` ticked: in the
+Actions tab, open `Build And Release Pkgs`, choose **Run workflow**, pick the branch and tick
+`release`. Or:
+
+```bash
+gh workflow run ci.yml --ref <branch> -f release=true
+```
+
+Without `release`, a manual run on a branch runs the checks and releases nothing.
+
+The run releases a prerelease of every module: `vX.Y.Z-<branch>.<n>`, where `<branch>` is the
+branch name with `/` replaced by `-`, and `<n>` is the number of commits since `main`. A
+`feature/…` branch raises the minor number, so after `v1.5.20` its prereleases are `v1.6.0-…`.
+Try the change in a consumer before you merge:
 
 ```bash
 go get github.com/MyCarrier-DevOps/goLibMyCarrier/slippy@v1.6.0-feature-devops-580-teams-threads.5
 ```
 
-The prerelease tags stay after the merge; the next release on `main` does not count them.
+This repository is public, so proxy.golang.org keeps every tag for good, whether or not the
+branch merges. Release a prerelease only when a consumer needs it. The prerelease tags stay
+after the merge; the next release on `main` does not count them.
 
 ## After a release
 
@@ -76,6 +90,6 @@ go mod tidy
   `require` line, not the code CI tested (DEVOPS-616).
 * The release job pins GitVersion 6.0 and `gittools/actions` v3 (DEVOPS-631).
 * The release job checks out `github.event.ref`, not `github.sha`, and the workflow has no
-  `concurrency` group (see "What starts a release"). On a feature branch, `<n>` counts
+  `concurrency` group (see "What starts a release"). On a branch, `<n>` counts
   commits, so after a force-push with the same number of commits the prerelease tag stays on
   the old code.
