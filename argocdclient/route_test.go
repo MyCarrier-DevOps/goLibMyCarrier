@@ -51,6 +51,15 @@ func TestRouteInstance(t *testing.T) {
 			want:    InstanceDev,
 		},
 		{name: "unknown lab env → dev", appName: "development-lab-x", want: InstanceDev},
+		{name: "labs-lab-dev prefix → mgmt", appName: "labs-lab-dev-pythonexample", want: InstanceMgmt},
+		{name: "labs-lab-preprod prefix → mgmt", appName: "labs-lab-preprod-pythonexample", want: InstanceMgmt},
+		{name: "labs-lab-preprod mixed case → mgmt", appName: "Labs-Lab-Preprod-X", want: InstanceMgmt},
+		{
+			name:    "labs-lab-dev offload still dev",
+			appName: "labs-lab-dev-x-offload-feature1",
+			want:    InstanceDev,
+		},
+		{name: "unknown labs prefix → dev", appName: "labs-x", want: InstanceDev},
 
 		// Legacy production-csp prefix → mgmt.
 		{
