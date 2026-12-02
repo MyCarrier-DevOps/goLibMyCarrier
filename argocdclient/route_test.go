@@ -36,10 +36,11 @@ func TestRouteInstance(t *testing.T) {
 			want:    InstanceMgmt,
 		},
 
-		// MyCarrier-Product lab tier → mgmt (only the two lab envs).
-		{name: "lab-dev prefix → mgmt", appName: "development-lab-dev-pythonexample", want: InstanceMgmt},
-		{name: "lab-preprod prefix → mgmt", appName: "development-lab-preprod-pythonexample", want: InstanceMgmt},
-		{name: "lab-dev mixed case → mgmt", appName: "Development-Lab-Dev-X", want: InstanceMgmt},
+		// Retired development-lab-* names (labs moved to the labs cluster) → dev.
+		{name: "retired development-lab-dev prefix → dev", appName: "development-lab-dev-pythonexample", want: InstanceDev},
+		{name: "retired development-lab-preprod prefix → dev", appName: "development-lab-preprod-pythonexample", want: InstanceDev},
+		{name: "retired development-lab-dev-x → dev", appName: "development-lab-dev-x", want: InstanceDev},
+		{name: "retired lab-dev mixed case → dev", appName: "Development-Lab-Dev-X", want: InstanceDev},
 		{
 			name:    "lab offload still dev",
 			appName: "development-lab-dev-pythonexample-offload-feature1",

@@ -274,25 +274,21 @@ func (n Names) ArgoCDAppName(environment, chartType string) string {
 // deploy. The first element always equals ArgoCDAppName (legacy name); for
 // the legacy prod branch (env "prod", chart not mc-environment) a second
 // element with the renamed cluster ("production-prod-{svc}") follows. For the
-// lab environments (chart not mc-environment) the first element is
-// "labs-{env}-{svc}" and the second the pre-move "development-{env}-{svc}"
-// (kept until the old names are retired).
+// lab environments the only element is "labs-{env}-{svc}" (the pre-move
+// "development-{env}-{svc}" names are retired).
 // Empty Service returns nil.
 func (n Names) ArgoCDAppNameCandidates(environment, chartType string) []string {
 	first := n.ArgoCDAppName(environment, chartType)
 	if first == "" {
 		return nil
 	}
-	if strings.HasPrefix(first, LegacyProdCluster+"-prod-") {
-		return []string{first, RenamedProdCluster + "-prod-" + n.Service}
-	}
-	// Branch on the inputs, normalised as ArgoCDAppName does, not on the
-	// generated name: a service named "labs-..." on an mc-environment or
-	// offload deploy must not get the lab transition candidate.
+	// Branch on the inputs, not on the shape of the generated name, so a
+	// service whose canonical name merely looks like a cluster prefix
+	// (e.g. "labs-portal") never gets a lab/prod candidate list.
 	env := strings.ToLower(strings.TrimSpace(environment))
 	chart := strings.ToLower(strings.TrimSpace(chartType))
-	if chart != "mc-environment" && isLabEnv(env) {
-		return []string{first, "development-" + env + "-" + n.Service}
+	if chart != "mc-environment" && env == "prod" {
+		return []string{first, RenamedProdCluster + "-prod-" + n.Service}
 	}
 	return []string{first}
 }

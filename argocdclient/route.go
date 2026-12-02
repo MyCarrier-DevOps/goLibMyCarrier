@@ -51,7 +51,6 @@ func (i Instance) String() string {
 //
 //   - "-offload-" substring                        → InstanceDev   (feature offloads)
 //   - "development-dev-" or "development-preprod-" → InstanceMgmt  (legacy dev/preprod)
-//   - "development-lab-dev-" or "development-lab-preprod-" → InstanceMgmt  (MyCarrier-Product lab tier)
 //   - "labs-lab-dev-" or "labs-lab-preprod-" prefix → InstanceMgmt  (labs cluster apps, same MGMT ArgoCD)
 //   - "production-csp-" prefix                     → InstanceMgmt  (legacy prod cluster selector)
 //   - "production-{prod,dev,preprod}-" prefix      → InstanceMgmt  (cluster renamed production-csp → production; same MGMT ArgoCD)
@@ -81,19 +80,15 @@ func RouteInstance(appName string) Instance {
 	}
 
 	// Management-instance non-prod apps: legacy "development-dev-{svc}" /
-	// "development-preprod-{svc}", plus the MyCarrier-Product lab tier
-	// "development-lab-dev-{svc}" / "development-lab-preprod-{svc}" (same
-	// management ArgoCD). Only the two lab envs match; a broad "development-lab-" prefix is deliberately avoided.
+	// "development-preprod-{svc}". The "development-lab-*" names were retired
+	// when the lab environments moved to the labs cluster.
 	if strings.HasPrefix(n, "development-dev-") ||
-		strings.HasPrefix(n, "development-preprod-") ||
-		strings.HasPrefix(n, "development-lab-dev-") ||
-		strings.HasPrefix(n, "development-lab-preprod-") {
+		strings.HasPrefix(n, "development-preprod-") {
 		return InstanceMgmt
 	}
 
 	// Labs-cluster apps: "labs-lab-dev-{svc}" / "labs-lab-preprod-{svc}" are
-	// registered on the management ArgoCD like the "development-lab-*" names
-	// they replace. Only the two lab envs match; a broad "labs-" prefix is
+	// registered on the management ArgoCD. Only the two lab envs match; a broad "labs-" prefix is
 	// deliberately avoided.
 	if strings.HasPrefix(n, "labs-lab-dev-") ||
 		strings.HasPrefix(n, "labs-lab-preprod-") {
