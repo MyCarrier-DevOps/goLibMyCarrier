@@ -100,6 +100,22 @@ version, so the sibling modules get the minor too. [RELEASING.md](RELEASING.md) 
 version") says how to make one: `+semver: minor` in the squash commit message, or a
 one-release `next-version` floor in `.github/Gitversion.yml`.
 
+### `repocanon` and `argocdclient`: the `production-csp-*` prod names are retired — since `v1.8.0`
+
+DEVOPS-589 finished on 2026-12-06, and no `production-csp-*` Application is left. This release
+drops the fallback that `v1.5.17` and `v1.7.0` kept. Consumers bump, delete their two-name code
+and update their tests. Bump `argocdclient` and `repocanon` together to the same version in one `go get`: a mixed pair (new `argocdclient`, old `repocanon`) routes the old first candidate `production-csp-prod-<svc>` to the DEV instance.
+
+| What changed, for `prod` only | Before | Since `v1.8.0` | Migration |
+|---|---|---|---|
+| `Names.ArgoCDAppName("prod", <chart not mc-environment>)` | `production-csp-prod-<svc>` | `production-prod-<svc>` | Update the expected strings. |
+| `Names.ArgoCDAppNameCandidates`, same input | `[production-csp-prod-<svc>, production-prod-<svc>]` | `[production-prod-<svc>]` | Delete the "both present is ambiguous" logic. |
+| `repocanon.ClusterFor("prod")` | `production-csp` | `production` | Update the expected strings. |
+| `repocanon.ClusterCandidates("prod")` | `[production-csp, production]` | `[production]` | Delete the second-candidate fallback. |
+| `Names.ArgoCDAppNames`, level-1 name for prod | `production-csp-prod-<stack>` | `production-prod-<stack>` | Update the expected strings. |
+| `repocanon.LegacyProdCluster` | exported constant | removed | None: no importer was found in MyCarrier-DevOps or MyCarrier-Engineering. |
+| `argocdclient.RouteInstance` for `production-csp-*` names | `InstanceMgmt` | falls through: `InstanceDev`, or `InstanceProd` when the name ends in `-prod` | No change to how consumers call `RouteInstance`: they pass `production-prod-*` names. Consumer tests that pin a `production-csp-*` name to the MGMT instance must drop or change those rows when you bump: the names now route to DEV, or to PROD with a `-prod` suffix. |
+
 ### `repocanon` and `argocdclient`: the `development-lab-*` names are retired — since `v1.7.0`
 
 The labs cutover finished on 2026-12-02: the lab apps now run only as `labs-<env>-<svc>`, and no

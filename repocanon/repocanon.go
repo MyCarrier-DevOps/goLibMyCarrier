@@ -139,9 +139,9 @@ func MetaEnvFor(environment string) string {
 	return "dev"
 }
 
-// ClusterFor maps a gitops metaEnv to the ArgoCD cluster name (from Vault
-// clusterSecrets/<env>.name). "prod" -> "production-csp"; "dev" -> "development";
-// "lab-dev" and "lab-preprod" -> "labs".
+// ClusterFor maps a gitops metaEnv to the cluster-name prefix of the ArgoCD
+// application names. "prod" -> "production"; "dev" -> "development";
+// "lab-dev" and "lab-preprod" -> "labs". The result is an app-name prefix only.
 // Falls back to "development" for unknown metaEnvs (matches the cluster
 // generator's non-prod default).
 //
@@ -149,7 +149,7 @@ func MetaEnvFor(environment string) string {
 func ClusterFor(metaEnv string) string {
 	m := strings.ToLower(strings.TrimSpace(metaEnv))
 	if m == "prod" {
-		return LegacyProdCluster
+		return RenamedProdCluster
 	}
 	if isLabEnv(m) {
 		return LabsCluster
@@ -157,22 +157,14 @@ func ClusterFor(metaEnv string) string {
 	return "development"
 }
 
-const (
-	// LegacyProdCluster is the prod ArgoCD cluster name before the
-	// 2026-11-26 DR rename (DEVOPS-317).
-	LegacyProdCluster = "production-csp"
-	// RenamedProdCluster is the prod ArgoCD cluster name after the rename.
-	RenamedProdCluster = "production"
-)
+// RenamedProdCluster is the app-name prefix of the prod cluster since the
+// 2026-11-26 DR rename (DEVOPS-317).
+const RenamedProdCluster = "production"
 
-// ClusterCandidates returns the cluster names a metaEnv may live under, the
-// current name (what ClusterFor returns) first. For "prod" that is
-// [LegacyProdCluster, RenamedProdCluster] while the rename is pending;
-// otherwise a single-element list.
+// ClusterCandidates returns the cluster-name prefixes a metaEnv may live under.
+// It currently holds one element: what ClusterFor returns. Callers outside this
+// module use it.
 func ClusterCandidates(metaEnv string) []string {
-	if strings.ToLower(strings.TrimSpace(metaEnv)) == "prod" {
-		return []string{LegacyProdCluster, RenamedProdCluster}
-	}
 	return []string{ClusterFor(metaEnv)}
 }
 
@@ -226,7 +218,7 @@ func (n Names) ArgoCDAppNames(environment, chartType, appStack string) (l1, l2 s
 //
 //	chartType == "mc-environment"     → "{svc}-{env}"
 //	environment startswith "feature"  → "{svc}-offload-{env}"      (legacy)
-//	environment == "prod"             → "production-csp-prod-{svc}" (legacy)
+//	environment == "prod"             → "production-prod-{svc}"
 //	environment is lab-dev/lab-preprod → "labs-{env}-{svc}"         (labs cluster)
 //	otherwise                          → "development-{env}-{svc}"  (legacy)
 //
@@ -262,7 +254,7 @@ func (n Names) ArgoCDAppName(environment, chartType string) string {
 		return n.Service + "-offload-" + env
 	}
 	if env == "prod" {
-		return LegacyProdCluster + "-prod-" + n.Service
+		return RenamedProdCluster + "-prod-" + n.Service
 	}
 	if isLabEnv(env) {
 		return LabsCluster + "-" + env + "-" + n.Service
@@ -271,24 +263,13 @@ func (n Names) ArgoCDAppName(environment, chartType string) string {
 }
 
 // ArgoCDAppNameCandidates returns the ordered app names to probe for the
-// deploy. The first element always equals ArgoCDAppName (legacy name); for
-// the legacy prod branch (env "prod", chart not mc-environment) a second
-// element with the renamed cluster ("production-prod-{svc}") follows. For the
-// lab environments the only element is "labs-{env}-{svc}" (the pre-move
-// "development-{env}-{svc}" names are retired).
-// Empty Service returns nil.
+// deploy. The first element always equals ArgoCDAppName. The list
+// has one element for every environment (prod "production-prod-{svc}", labs
+// "labs-{env}-{svc}"). Empty Service returns nil.
 func (n Names) ArgoCDAppNameCandidates(environment, chartType string) []string {
 	first := n.ArgoCDAppName(environment, chartType)
 	if first == "" {
 		return nil
-	}
-	// Branch on the inputs, not on the shape of the generated name, so a
-	// service whose canonical name merely looks like a cluster prefix
-	// (e.g. "labs-portal") never gets a lab/prod candidate list.
-	env := strings.ToLower(strings.TrimSpace(environment))
-	chart := strings.ToLower(strings.TrimSpace(chartType))
-	if chart != "mc-environment" && env == "prod" {
-		return []string{first, RenamedProdCluster + "-prod-" + n.Service}
 	}
 	return []string{first}
 }
