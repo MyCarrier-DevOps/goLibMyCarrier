@@ -1,6 +1,9 @@
 package repocanon
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestFromRaw(t *testing.T) {
 	tests := []struct {
@@ -271,20 +274,20 @@ func TestArgoCDAppName(t *testing.T) {
 			want:      "mycarrier-frontend-offload-feature20",
 		},
 
-		// Legacy ladder: env == "prod" → "production-csp-prod-{svc}"
+		// Prod ladder: env == "prod" → "production-prod-{svc}"
 		{
 			name:      "legacy mycarrier-helm + prod",
 			service:   "mycarrier-frontend",
 			env:       "prod",
 			chartType: "mycarrier-helm",
-			want:      "production-csp-prod-mycarrier-frontend",
+			want:      "production-prod-mycarrier-frontend",
 		},
 		{
 			name:      "legacy empty chartType + prod",
 			service:   "mycarrier-frontend",
 			env:       "prod",
 			chartType: "",
-			want:      "production-csp-prod-mycarrier-frontend",
+			want:      "production-prod-mycarrier-frontend",
 		},
 
 		// Legacy ladder: default → "development-{env}-{svc}"
@@ -330,7 +333,7 @@ func TestArgoCDAppName(t *testing.T) {
 			service:   "order",
 			env:       "prod",
 			chartType: "mycarrier-helm",
-			want:      "production-csp-prod-order",
+			want:      "production-prod-order",
 		},
 		{
 			name:      "legacy + dev (single-token svc)",
@@ -457,12 +460,12 @@ func TestClusterFor(t *testing.T) {
 		metaEnv string
 		want    string
 	}{
-		{name: "prod", metaEnv: "prod", want: "production-csp"},
+		{name: "prod", metaEnv: "prod", want: "production"},
 		{name: "dev", metaEnv: "dev", want: "development"},
 		{name: "preprod (non-prod default)", metaEnv: "preprod", want: "development"},
 		{name: "unknown falls back to development", metaEnv: "wat", want: "development"},
 		{name: "empty falls back to development", metaEnv: "", want: "development"},
-		{name: "mixed-case PROD", metaEnv: "PROD", want: "production-csp"},
+		{name: "mixed-case PROD", metaEnv: "PROD", want: "production"},
 		{name: "lab-dev", metaEnv: "lab-dev", want: "labs"},
 		{name: "lab-preprod mixed case", metaEnv: " Lab-Preprod ", want: "labs"},
 		{name: "unknown lab env falls back", metaEnv: "lab-x", want: "development"},
@@ -495,7 +498,7 @@ func TestArgoCDAppNames(t *testing.T) {
 			env:       "prod",
 			chartType: "mc-environment",
 			appStack:  "mycarrier",
-			wantL1:    "production-csp-prod-mycarrier",
+			wantL1:    "production-prod-mycarrier",
 			wantL2:    "mycarrier-prod",
 			wantHasL2: true,
 		},
@@ -522,7 +525,7 @@ func TestArgoCDAppNames(t *testing.T) {
 			env:       "prod",
 			chartType: "mycarrier-helm",
 			appStack:  "quote",
-			wantL1:    "production-csp-prod-quote",
+			wantL1:    "production-prod-quote",
 			wantL2:    "",
 			wantHasL2: false,
 		},
@@ -555,13 +558,13 @@ func TestArgoCDAppNames(t *testing.T) {
 		},
 		{
 			// Mixed-case env is lowercased + trimmed before routing, so PROD
-			// normalizes through metaEnv=prod -> cluster=production-csp and
+			// normalizes through metaEnv=prod -> cluster=production and
 			// the L2 suffix is also lowercased. Parity with TestArgoCDAppName.
 			name:      "mixed-case PROD normalizes to prod",
 			env:       "PROD",
 			chartType: "mc-environment",
 			appStack:  "mycarrier",
-			wantL1:    "production-csp-prod-mycarrier",
+			wantL1:    "production-prod-mycarrier",
 			wantL2:    "mycarrier-prod",
 			wantHasL2: true,
 		},
@@ -645,8 +648,8 @@ func TestClusterCandidates(t *testing.T) {
 		metaEnv string
 		want    []string
 	}{
-		{"prod", []string{"production-csp", "production"}},
-		{" PROD ", []string{"production-csp", "production"}},
+		{"prod", []string{"production"}},
+		{" PROD ", []string{"production"}},
 		{"dev", []string{"development"}},
 		{"", []string{"development"}},
 		{"lab-dev", []string{"labs"}},
@@ -680,20 +683,21 @@ func TestArgoCDAppNameCandidates(t *testing.T) {
 			"example",
 			"prod",
 			"mycarrier-helm",
-			[]string{"production-csp-prod-example", "production-prod-example"},
+			[]string{"production-prod-example"},
 		},
 		{
 			"prod empty chart",
 			"example",
 			" PROD ",
 			"",
-			[]string{"production-csp-prod-example", "production-prod-example"},
+			[]string{"production-prod-example"},
 		},
 		{"prod mc-environment", "example", "prod", "mc-environment", []string{"example-prod"}},
 		{"dev legacy", "example", "dev", "mycarrier-helm", []string{"development-dev-example"}},
 		{"preprod legacy", "example", "preprod", "", []string{"development-preprod-example"}},
 		{"feature offload", "example", "feature7", "mycarrier-helm", []string{"example-offload-feature7"}},
 		{"empty service", "", "prod", "mycarrier-helm", nil},
+		{"prod service named csp", "csp", "prod", "mycarrier-helm", []string{"production-prod-csp"}},
 		{
 			"lab-preprod helm",
 			"pythonexample",
@@ -757,6 +761,59 @@ func TestArgoCDAppNameCandidates(t *testing.T) {
 			}
 			if len(got) > 0 && got[0] != n.ArgoCDAppName(tt.env, tt.chart) {
 				t.Errorf("first candidate %q != ArgoCDAppName %q", got[0], n.ArgoCDAppName(tt.env, tt.chart))
+			}
+		})
+	}
+}
+
+// TestProdNamesCarryNoLegacyCluster pins that no prod name or cluster the
+// package produces uses the retired production-csp cluster prefix.
+func TestProdNamesCarryNoLegacyCluster(t *testing.T) {
+	const retired = "production-csp"
+	n := Names{Service: "example"}
+	for _, env := range []string{"prod", "PROD", " Prod "} {
+		for _, chart := range []string{"", "mycarrier-helm", "mc-environment"} {
+			got := []string{n.ArgoCDAppName(env, chart)}
+			cands := n.ArgoCDAppNameCandidates(env, chart)
+			got = append(got, cands...)
+			l1, _, _ := n.ArgoCDAppNames(env, chart, "example")
+			got = append(got, l1, ClusterFor("prod"))
+			got = append(got, ClusterCandidates("prod")...)
+			for _, s := range got {
+				if strings.HasPrefix(s, retired) {
+					t.Errorf("env=%q chart=%q: %q carries the retired %q prefix", env, chart, s, retired)
+				}
+			}
+			if chart != "mc-environment" && len(cands) != 1 {
+				t.Errorf("env=%q chart=%q: got %d candidates %v, want exactly 1", env, chart, len(cands), cands)
+			}
+		}
+	}
+}
+
+// TestArgoCDAppNameCandidates_LiveProdRepos pins the name shape for the live
+// level-1 Application names of these repos: one candidate, and level 1 agrees
+// with it. It makes no claim about which chart each repo uses.
+func TestArgoCDAppNameCandidates_LiveProdRepos(t *testing.T) {
+	tests := []struct {
+		raw  string
+		want string
+	}{
+		{"MC.Example", "production-prod-example"},
+		{"MC.DevOpsExampleStack", "production-prod-devopsexamplestack"},
+		{"MC.MyCarrier", "production-prod-mycarrier"},
+		{"MC.MyCarrier.Frontend", "production-prod-mycarrier-frontend"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.raw, func(t *testing.T) {
+			n := FromRaw(tt.raw)
+			got := n.ArgoCDAppNameCandidates("prod", "mycarrier-helm")
+			if len(got) != 1 || got[0] != tt.want {
+				t.Errorf("ArgoCDAppNameCandidates(%q) = %v, want [%q]", tt.raw, got, tt.want)
+			}
+			l1, _, _ := n.ArgoCDAppNames("prod", "mycarrier-helm", n.Service)
+			if l1 != tt.want {
+				t.Errorf("ArgoCDAppNames level 1 for %q = %q, want %q", tt.raw, l1, tt.want)
 			}
 		})
 	}

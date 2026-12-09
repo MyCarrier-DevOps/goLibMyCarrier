@@ -63,8 +63,8 @@ func TestRouter_RunResourceAction_FailsClosed(t *testing.T) {
 		}},
 	}
 	apps := []string{
-		"mycarrier-frontend-prod",   // routes PROD
-		"production-csp-prod-order", // routes MGMT
+		"mycarrier-frontend-prod", // routes PROD
+		"production-prod-order",   // routes MGMT
 	}
 	for _, tt := range tests {
 		for _, app := range apps {

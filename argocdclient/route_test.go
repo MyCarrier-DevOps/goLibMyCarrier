@@ -62,21 +62,41 @@ func TestRouteInstance(t *testing.T) {
 		},
 		{name: "unknown labs prefix → dev", appName: "labs-x", want: InstanceDev},
 
-		// Legacy production-csp prefix → mgmt.
+		// The retired production-csp prefix matches no rule: it falls through to
+		// the suffix rules (-prod → prod, otherwise dev).
 		{
-			name:    "legacy production-csp-prod prefix → mgmt",
+			name:    "retired production-csp-prod prefix → dev",
 			appName: "production-csp-prod-mycarrier-frontend",
-			want:    InstanceMgmt,
+			want:    InstanceDev,
 		},
+		{
+			name:    "retired production-csp-prod -prod suffix → prod",
+			appName: "production-csp-prod-x-prod",
+			want:    InstanceProd,
+		},
+		{
+			name:    "retired production-csp-prod -preprod suffix → dev",
+			appName: "production-csp-prod-x-preprod",
+			want:    InstanceDev,
+		},
+		{
+			name:    "retired production-csp-prod offload still dev",
+			appName: "production-csp-prod-x-offload-feature1",
+			want:    InstanceDev,
+		},
+		{name: "retired production-csp mixed case → dev", appName: "Production-CSP-Prod-X", want: InstanceDev},
 
 		// Renamed cluster (DEVOPS-317): production-{env}- → mgmt.
 		{name: "renamed production-prod → mgmt", appName: "production-prod-example", want: InstanceMgmt},
 		{name: "renamed production-dev → mgmt", appName: "production-dev-x", want: InstanceMgmt},
 		{name: "renamed production-preprod → mgmt", appName: "production-preprod-x", want: InstanceMgmt},
+		// The production-env prefix rule precedes the -prod suffix rule.
+		{name: "order: production-prod-x-prod → mgmt", appName: "production-prod-x-prod", want: InstanceMgmt},
+		{name: "order: production-dev-x-prod → mgmt", appName: "production-dev-x-prod", want: InstanceMgmt},
 		{name: "renamed uppercase → mgmt", appName: "Production-Prod-X", want: InstanceMgmt},
 		{name: "renamed offload still dev", appName: "production-prod-x-offload-feature1", want: InstanceDev},
-		{name: "legacy production-csp-dev → mgmt", appName: "production-csp-dev-x", want: InstanceMgmt},
-		{name: "production-csp- alone → mgmt", appName: "production-csp-", want: InstanceMgmt},
+		{name: "retired production-csp-dev → dev", appName: "production-csp-dev-x", want: InstanceDev},
+		{name: "retired production-csp- alone → dev", appName: "production-csp-", want: InstanceDev},
 		{name: "production- alone → dev", appName: "production-", want: InstanceDev},
 		{name: "production-prod- alone → mgmt", appName: "production-prod-", want: InstanceMgmt},
 		{name: "production-prod no trailing dash ends -prod → prod", appName: "production-prod", want: InstanceProd},

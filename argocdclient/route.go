@@ -7,7 +7,7 @@ import "strings"
 // MyCarrier runs three logical ArgoCD instances:
 //
 //   - InstanceDev  — feature/offload + new-scheme dev/preprod cluster
-//   - InstanceMgmt — legacy dev/preprod + legacy production cluster selector
+//   - InstanceMgmt — legacy dev/preprod + prod cluster apps
 //   - InstanceProd — new-scheme production cluster
 //
 // Use RouteInstance(appName) to pick the correct instance from an ArgoCD
@@ -21,8 +21,8 @@ const (
 	InstanceDev Instance = iota
 
 	// InstanceMgmt is the management ArgoCD instance and serves the
-	// legacy dev/preprod ("development-{env}-{svc}") and legacy prod
-	// ("production-csp-prod-{svc}") application name shapes.
+	// legacy dev/preprod ("development-{env}-{svc}") and prod
+	// ("production-prod-{svc}") application name shapes.
 	InstanceMgmt
 
 	// InstanceProd is the production ArgoCD instance and serves the
@@ -52,8 +52,7 @@ func (i Instance) String() string {
 //   - "-offload-" substring                        → InstanceDev   (feature offloads)
 //   - "development-dev-" or "development-preprod-" → InstanceMgmt  (legacy dev/preprod)
 //   - "labs-lab-dev-" or "labs-lab-preprod-" prefix → InstanceMgmt  (labs cluster apps, same MGMT ArgoCD)
-//   - "production-csp-" prefix                     → InstanceMgmt  (legacy prod cluster selector)
-//   - "production-{prod,dev,preprod}-" prefix      → InstanceMgmt  (cluster renamed production-csp → production; same MGMT ArgoCD)
+//   - "production-{prod,dev,preprod}-" prefix      → InstanceMgmt  (prod cluster apps, same MGMT ArgoCD)
 //   - "-prod" suffix (NOT "-preprod")              → InstanceProd  (new mc-environment scheme)
 //   - otherwise                                     → InstanceDev   (default — new-scheme dev/preprod)
 //
@@ -95,16 +94,10 @@ func RouteInstance(appName string) Instance {
 		return InstanceMgmt
 	}
 
-	// Legacy prod cluster selector: "production-csp-{...}-{svc}".
-	if strings.HasPrefix(n, "production-csp-") {
-		return InstanceMgmt
-	}
-
-	// Renamed prod cluster ("production-csp" → "production", DEVOPS-317):
-	// "production-{env}-{svc}" stays on the MGMT ArgoCD. Must precede the
-	// "-prod" suffix rule so "production-prod-{svc}" is not misrouted, and
-	// is limited to known env segments so unrelated "production-*" names
-	// keep their existing routing.
+	// Prod cluster apps: "production-{env}-{svc}" are on the MGMT ArgoCD.
+	// Must precede the "-prod" suffix rule so "production-prod-{svc}" is not
+	// misrouted, and is limited to known env segments so unrelated
+	// "production-*" names keep their existing routing.
 	if strings.HasPrefix(n, "production-prod-") ||
 		strings.HasPrefix(n, "production-dev-") ||
 		strings.HasPrefix(n, "production-preprod-") {

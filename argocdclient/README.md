@@ -288,13 +288,17 @@ the correct control plane so the caller can pick the matching
 | 1 | contains `-offload-` | `InstanceDev` | Legacy feature offload (any env shape) |
 | 2 | prefix `development-dev-` or `development-preprod-` | `InstanceMgmt` | Management-instance non-prod: legacy dev / preprod |
 | 3 | prefix `labs-lab-dev-` or `labs-lab-preprod-` | `InstanceMgmt` | Labs-cluster apps (`labs-<env>-<svc>`), registered on the management Argo CD (the retired `development-lab-*` names now fall through to `InstanceDev`) |
-| 4 | prefix `production-csp-`, `production-prod-`, `production-dev-` or `production-preprod-` | `InstanceMgmt` | Prod cluster selector (`production-csp` renamed to `production` at the 2026-11-26 DR; both accepted) |
+| 4 | prefix `production-prod-`, `production-dev-` or `production-preprod-` | `InstanceMgmt` | Prod cluster apps |
 | 5 | suffix `-prod` (NOT `-preprod`) | `InstanceProd` | New `mc-environment` scheme prod |
 | 6 | _otherwise_ (default) | `InstanceDev` | New `mc-environment` scheme dev / preprod / feature |
 
 Empty `appName` returns `InstanceDev`. The `-preprod` carve-out for rule
 5 prevents preprod app names from mis-routing to PROD even though they
 match `-prod` as a substring.
+
+Names with the retired legacy prod prefix match no rule. They get `InstanceDev`,
+or `InstanceProd` when they end in `-prod` (not `-preprod`). See the repository
+README's Breaking changes.
 
 The `Instance.String()` method returns the canonical short label
 (`DEV` / `MGMT` / `PROD`), or `UNKNOWN` for any unmapped value so
@@ -321,7 +325,7 @@ routing free-function avoids forcing every caller to construct a
 | `development-preprod-mycarrier-frontend` | `InstanceMgmt` | rule 2 |
 | `labs-lab-dev-pythonexample` | `InstanceMgmt` | rule 3 |
 | `labs-lab-dev-pythonexample-offload-feature1` | `InstanceDev` | rule 1 (offload) |
-| `production-csp-prod-mycarrier-frontend` | `InstanceMgmt` | rule 4 |
+| `production-prod-mycarrier-frontend` | `InstanceMgmt` | rule 4 |
 | `mycarrier-frontend-prod` | `InstanceProd` | rule 5 |
 | `mycarrier-frontend-preprod` | `InstanceDev` | rule 5 carve-out → default |
 | `mycarrier-frontend-dev` | `InstanceDev` | default |

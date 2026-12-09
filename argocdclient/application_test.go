@@ -463,7 +463,7 @@ func (s *applicationListServer) recorded() []recordedRequest {
 func TestListApplications_ReturnsSortedRefs(t *testing.T) {
 	srv := newApplicationListServer(t, http.StatusOK, `{"metadata":{"resourceVersion":"7"},"items":[
 		{"metadata":{"name":"zeta-prod","namespace":"argocd"}},
-		{"metadata":{"name":"production-csp-prod-api","namespace":"argocd"}},
+		{"metadata":{"name":"production-prod-api","namespace":"argocd"}},
 		{"metadata":{"name":"alpha-prod","namespace":"argocd"}}]}`)
 
 	got, err := srv.client().ListApplications(context.Background())
@@ -473,7 +473,7 @@ func TestListApplications_ReturnsSortedRefs(t *testing.T) {
 
 	want := []ApplicationRef{
 		{Namespace: "argocd", Name: "alpha-prod"},
-		{Namespace: "argocd", Name: "production-csp-prod-api"},
+		{Namespace: "argocd", Name: "production-prod-api"},
 		{Namespace: "argocd", Name: "zeta-prod"},
 	}
 	if !reflect.DeepEqual(got, want) {

@@ -108,7 +108,7 @@ that workflow YAML and Go consumers stay in lock-step.
 |---|---|---|
 | `chartType == "mc-environment"` | `{svc}-{env}` | New unified scheme (any env) |
 | `environment` starts with `feature` | `{svc}-offload-{env}` | Legacy feature offload |
-| `environment == "prod"` | `production-csp-prod-{svc}` | Legacy prod cluster selector. After the 2026-11-26 DR rename the cluster is `production`; `ArgoCDAppNameCandidates` returns both `production-csp-prod-{svc}` and `production-prod-{svc}` (legacy first) |
+| `environment == "prod"` | `production-prod-{svc}` | Prod cluster prefix `production` (since the 2026-11-26 DR rename). `ArgoCDAppNameCandidates` returns only this name. The older prod prefix was retired in `v1.8.0`; see the repository README's Breaking changes. |
 | `environment` is `lab-dev` or `lab-preprod` | `labs-{env}-{svc}` | The labs cluster, since `v1.6.0`. Since `v1.7.0`, `ArgoCDAppNameCandidates` returns only `labs-{env}-{svc}`; `v1.6.x` also returned the retired `development-{env}-{svc}`. See the repository README's Breaking changes. |
 | _otherwise_ | `development-{env}-{svc}` | Legacy dev / preprod default |
 
@@ -125,7 +125,7 @@ passing the result to Kubernetes / ArgoCD APIs.
 | `mycarrier-frontend` | `dev` | `mc-environment` | `mycarrier-frontend-dev` |
 | `mycarrier-frontend` | `prod` | `mc-environment` | `mycarrier-frontend-prod` |
 | `mycarrier-frontend` | `feature20` | `mycarrier-helm` | `mycarrier-frontend-offload-feature20` |
-| `mycarrier-frontend` | `prod` | `mycarrier-helm` | `production-csp-prod-mycarrier-frontend` |
+| `mycarrier-frontend` | `prod` | `mycarrier-helm` | `production-prod-mycarrier-frontend` |
 | `mycarrier-frontend` | `preprod` | `mycarrier-helm` | `development-preprod-mycarrier-frontend` |
 | `order` | `dev` | `mycarrier-helm` | `development-dev-order` |
 | `pythonexample` | `lab-dev` | `mycarrier-helm` | `labs-lab-dev-pythonexample` |
