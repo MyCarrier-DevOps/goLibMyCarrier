@@ -713,8 +713,20 @@ func TestArgoCDAppNameCandidates(t *testing.T) {
 			[]string{"labs-lab-dev-pythonexample"},
 		},
 		{"lab-dev mc-environment unchanged", "example", "lab-dev", "mc-environment", []string{"example-lab-dev"}},
-		{"labs-prefixed service on dev mc-environment keeps one candidate", "labs-portal", "dev", "mc-environment", []string{"labs-portal-dev"}},
-		{"labs-prefixed service on dev helm", "labs-portal", "dev", "mycarrier-helm", []string{"development-dev-labs-portal"}},
+		{
+			"labs-prefixed service on dev mc-environment keeps one candidate",
+			"labs-portal",
+			"dev",
+			"mc-environment",
+			[]string{"labs-portal-dev"},
+		},
+		{
+			"labs-prefixed service on dev helm",
+			"labs-portal",
+			"dev",
+			"mycarrier-helm",
+			[]string{"development-dev-labs-portal"},
+		},
 		{"unknown lab env legacy", "example", "lab-x", "mycarrier-helm", []string{"development-lab-x-example"}},
 		// A service whose canonical name starts with "labs-" is not a lab
 		// deploy: the lab list follows the chart and env, not the name.

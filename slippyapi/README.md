@@ -1,7 +1,7 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/MyCarrier-DevOps/goLibMyCarrier/slippyapi.svg)](https://pkg.go.dev/github.com/MyCarrier-DevOps/goLibMyCarrier/slippyapi) [![Go Report Card](https://goreportcard.com/badge/github.com/MyCarrier-DevOps/goLibMyCarrier/slippyapi)](https://goreportcard.com/report/github.com/MyCarrier-DevOps/goLibMyCarrier/slippyapi)
 # Slippy API URL Resolver
 
-Lightweight, stdlib-only helpers for discovering the slippy-api HTTP base URL from the current environment. Kept separate from `goLibMyCarrier/slippy` (the state-machine library) so CLI tools, migrators, deploy-race checks, and push-event parsers can resolve the URL without pulling in Postgres (pgx), GitHub, or pipeline-config dependencies.
+Lightweight, stdlib-only helpers for discovering the slippy-api HTTP base URL from the current environment. Kept separate from `slippy-api/slippy` (the state-machine library) so CLI tools, migrators, deploy-race checks, and push-event parsers can resolve the URL without pulling in Postgres (pgx), GitHub, or pipeline-config dependencies.
 
 ## Usage
 
