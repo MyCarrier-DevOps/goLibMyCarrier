@@ -75,18 +75,15 @@ jobs:
         run: |
           # Tidy first, as the lint job does. Modules that `replace` a sibling with ../<module>
           # inherit that sibling's requirements, so a dependency bump in one module (a Dependabot
-          # update in logger, say) leaves the go.mod of github, postgresmigrator and slippy one
+          # update in logger, say) leaves the go.mod of github and clickhousemigrator one
           # step behind, and `go test` then stops with "updates to go.mod needed".
           go mod tidy
-          # Fixture packages (loggertest, slippytest, clickhousetest, migratortest) are kept
+          # Fixture packages (loggertest, clickhousetest, migratortest) are kept
           # OUT of the coverage profile — they are test doubles, and counting them would let
           # fixture coverage mask production coverage — but their own tests must still RUN.
           # They did not before: one `grep -v test` filter served both purposes, so every
           # test inside a published fixture package was silently skipped. That matters
-          # because slippytest is consumer-facing API: a regression dropping the went-live
-          # guard or the self-repave rejection from its MockStore.Repave would keep CI green
-          # while downstream consumers validated their handling against a double that
-          # permits destroying a live slip.
+          # because these packages are consumer-facing API.
           PKGS=$(go list ./... | grep -v 'test' || echo "./...")
           FIXTURE_PKGS=$(go list ./... | grep 'test' || true)
           go test -cover -coverprofile=../coverage-${{ matrix.module }}.out -covermode=atomic $PKGS
@@ -101,33 +98,6 @@ jobs:
           profile: ./coverage-${{ matrix.module }}.out
           threshold-total: 75
           source-dir: ./${{ matrix.module }}
-
-  # Merge-gated run of the whole slippy module with -tags integration: the Postgres store's
-  # testcontainers suites plus every unit test.
-  #
-  # Runs directly on the ubuntu-latest VM (NOT inside a `container:` block) because
-  # testcontainers-go needs direct access to the runner's Docker socket; ubuntu-latest ships
-  # Docker out of the box, so no additional setup is required.
-  #
-  # No `if:` restriction is applied — this job runs on the same push/pull_request trigger
-  # conditions (branches/paths) as the rest of the workflow, same as unit-tests, so it is
-  # required-by-default for any change that runs the workflow (enforce via branch protection
-  # required-status-checks using this job's name).
-  integration-test-slippy:
-    name: integration-test-slippy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version: 1.27.x
-          check-latest: true
-      - name: Run the whole slippy suite, integration-tagged tests included
-        working-directory: slippy
-        run: |
-          # Tidy first: see the unit-tests job.
-          go mod tidy
-          go test -tags integration -count=1 -timeout 10m ./...
 
   lint:
     name: lint-${{ matrix.module }}
@@ -234,8 +204,6 @@ jobs:
       - unit-tests-check
       - lint-check
       - vuln-check
-      # It has no if: or needs:, so every run that can release runs it too.
-      - integration-test-slippy
     # A tag on this public repo is cached by proxy.golang.org for good, so only main releases
     # on its own. Any other branch releases only when someone runs the workflow by hand and
     # ticks `release`.

@@ -104,7 +104,7 @@ Available targets: `make help` (if defined) or `grep -E "^[a-z_-]+:" Makefile`.
 **Scope to a single package with `PKG=<module>`.** By default every target runs
 across all modules in `LIB_DIRS`. When you're working in one package, pass
 `PKG=<module>` to run just that one instead of the whole repo — e.g.
-`make test PKG=slippy`, `make lint PKG=clickhouse`, `make check-sec PKG=vault`.
+`make test PKG=github`, `make lint PKG=clickhouse`, `make check-sec PKG=vault`.
 Only `lint`, `test`, `check-sec`, `check-coverage`, `mutation`, and `mutation-all` honor
 `PKG=`; `fmt`, `tidy`, and `bump` always run across all modules.
 
@@ -120,12 +120,12 @@ This applies to **all** Go-based MyCarrier tools that have a Makefile (slippy-ap
 versioned packages, not a single service or binary. The root `go.mod`
 (`github.com/MyCarrier-DevOps/goLibMyCarrier`) is a meta-module for version
 tracking; consumers import each package by its own module path
-(`.../goLibMyCarrier/slippy`, `.../goLibMyCarrier/clickhouse`, `.../goLibMyCarrier/logger`, …).
+(`.../goLibMyCarrier/github`, `.../goLibMyCarrier/clickhouse`, `.../goLibMyCarrier/logger`, …).
 
-There are 20 modules, each with its own `go.mod`: the root `.` plus the 19 dirs
+There are 17 modules, each with its own `go.mod`: the root `.` plus the 16 dirs
 in the Makefile's `LIB_DIRS`: `argocdclient`, `auth`, `cievents`, `clickhouse`,
 `clickhousemigrator`, `github`, `kafka`, `logger`, `otel`, `pollyapi`,
-`postgres`, `postgresmigrator`, `repocanon`, `slippy`, `slippyapi`, `teamsbot`,
+`repocanon`, `slippyapi`, `teamsbot`,
 `vault`, `workflowmark`, `yaml`. The `make` targets iterate
 `LIB_DIRS`, and CI discovers modules dynamically (`find . -name go.mod`) and fans
 out per-module matrix jobs for test, lint, and vuln, then tags and releases every

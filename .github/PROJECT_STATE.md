@@ -1,6 +1,8 @@
 # Project State — goLibMyCarrier
 
 > **Last Updated:** 2026-05-14
+> **DEVOPS-791 (2026-12-16):** `slippy`, `postgres`, `postgresmigrator` and `STATE_MACHINE_V3.md` moved to the slippy-api repository. Every entry below that names them is history; the files are in slippy-api now.
+>
 > **Status:** Multi-module Go library on Go 1.27; all Copilot PR review comments resolved (Rounds 1-6); coverage 83.9% (slippy); lint clean; state machine invariants documented; executor.go ordering fix applied; placeholder-filter divergence bug fixed (Path B recompute now aligns with Path A)
 
 ---

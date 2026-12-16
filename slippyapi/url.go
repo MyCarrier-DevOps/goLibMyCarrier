@@ -1,6 +1,6 @@
 // Package slippyapi provides lightweight helpers for talking to the
 // slippy-api HTTP service. It is intentionally separate from the
-// goLibMyCarrier/slippy package — that one is the slippy state-machine
+// slippy-api/slippy package — that one is the slippy state-machine
 // library and pulls in Postgres (pgx), GitHub, and pipeline-config deps.
 // Consumers that only need to discover the slippy-api URL (CLI tools,
 // migrators, deploy-race checks, push-event parsers) import this

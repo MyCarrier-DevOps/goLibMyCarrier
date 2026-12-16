@@ -1,7 +1,7 @@
 # Contributing to goLibMyCarrier
 
 goLibMyCarrier is a set of Go modules that MyCarrier services import. Each top-level
-directory with a `go.mod` is its own module (`slippy`, `vault`, `logger`, ...). Every merge to
+directory with a `go.mod` is its own module (`github`, `vault`, `logger`, ...). Every merge to
 `main` that CI runs on releases all of them at one shared version (see
 [RELEASING.md](RELEASING.md)), so treat a merge as a release.
 
@@ -17,9 +17,6 @@ directory with a `go.mod` is its own module (`slippy`, `vault`, `logger`, ...). 
   signed for you; a local commit needs a signing key set up in Git;
 * the checks "Unit tests status check", "Lint status check" and
   "Vulnerability scan status check", on a branch that is up to date with `main`.
-
-`integration-test-slippy` is not a required check, but the release job waits for it. Do not
-merge while it is red: the merge would release nothing.
 
 CI ignores pull requests that change only `docs/**`, `.claude/**`, Markdown files at the top
 level (`README.md`, `CLAUDE.md`, `AGENTS.md`, this file, ...) or files under `.github/` other
@@ -37,17 +34,6 @@ ruleset bypass. That includes a pull request that edits only the agent instructi
 
    ```bash
    make test PKG=<module>
-   ```
-
-   `postgres`, `postgresmigrator` and `slippy` have tests that start containers, so Docker
-   (or another container runtime) must be running for `make test` and `make check-coverage`
-   on them. On Rancher Desktop, set `DOCKER_HOST` as the comment above `check-coverage` in the
-   [makefile](makefile) shows. Without a container runtime, `cd <module> && go test -short ./...`
-   skips those tests; CI still runs them. `slippy` also has tests behind the `integration`
-   build tag, which CI runs too:
-
-   ```bash
-   cd slippy && go test -tags integration -count=1 -timeout 10m ./...
    ```
 
 3. Run the other checks CI runs:
@@ -75,7 +61,7 @@ what to move together.
 ## Changes between modules
 
 Some modules use other modules of this repository through `replace => ../<module>` in their
-`go.mod` (`slippy`, `github`, `clickhousemigrator`, `postgresmigrator`). Inside the repository
+`go.mod` (`github`, `clickhousemigrator`). Inside the repository
 they build against the sibling code on the branch. A consumer gets the sibling version
 written in the `require` line instead. When you change a module that another module needs,
 consumers get your change only after the `require` line points at a release that contains

@@ -61,13 +61,13 @@ make test
 Run tests for a single module:
 
 ```bash
-make test PKG=slippy
+make test PKG=github
 ```
 
 Run tests manually with the race detector for a single module:
 
 ```bash
-cd slippy && go test -race -count=1 -timeout 120s ./...
+cd github && go test -race -count=1 -timeout 120s ./...
 ```
 
 The `-race` flag instruments the binary to detect concurrent memory access violations at runtime. It adds ~2–10× CPU overhead but catches data races that would otherwise produce non-deterministic bugs. **Always run with `-race` locally before opening a PR.**
@@ -99,6 +99,23 @@ Each break below is a **minor** release, not a patch. Every module releases at o
 version, so the sibling modules get the minor too. [RELEASING.md](RELEASING.md) ("The
 version") says how to make one: `+semver: minor` in the squash commit message, or a
 one-release `next-version` floor in `.github/Gitversion.yml`.
+
+### `slippy`, `postgres` and `postgresmigrator` moved to slippy-api — since `v1.9.0` (DEVOPS-791)
+
+The three modules are gone from this repository. Their code lives in
+[slippy-api](https://github.com/MyCarrier-DevOps/slippy-api), in the one module `slippy/`, and
+changes there need no release here. The tags that exist stay, so a build that pins one keeps
+working, but it gets no more updates. `slippyapi`, the URL helper, stays in this repository.
+
+| Old import | New import |
+|---|---|
+| `goLibMyCarrier/slippy` | `slippy-api/slippy` |
+| `goLibMyCarrier/postgres` | `slippy-api/slippy/postgres` |
+| `goLibMyCarrier/postgresmigrator` | `slippy-api/slippy/postgresmigrator` |
+
+A service that only reads or writes slips calls slippy-api with
+`github.com/MyCarrier-DevOps/slippy-api/slippy-client` instead of the library. The sections on
+`slippy` below describe older releases; the files they name are in slippy-api now.
 
 ### `repocanon` and `argocdclient`: the `production-csp-*` prod names are retired — since `v1.8.0`
 

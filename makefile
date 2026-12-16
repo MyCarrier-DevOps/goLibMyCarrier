@@ -2,7 +2,7 @@ SHELL:=/bin/bash
 
 GOOS ?= $(shell go env GOOS)
 GOARCH ?= $(shell go env GOARCH)
-LIB_DIRS := argocdclient auth cievents clickhouse clickhousemigrator github kafka logger otel pollyapi postgres postgresmigrator repocanon slippy slippyapi teamsbot vault workflowmark yaml
+LIB_DIRS := argocdclient auth cievents clickhouse clickhousemigrator github kafka logger otel pollyapi repocanon slippyapi teamsbot vault workflowmark yaml
 
 # Tool versions, pinned so local and CI judge identically. CI installs these via
 # `make install-tools` / `make check-sec`, so this file is the single source of truth.
@@ -149,13 +149,10 @@ install-go-test-coverage:
 # meaningful to run before pushing — a pass here predicts a pass in CI.
 #
 # It does NOT reuse `make test`'s profile: `make test` covers every package including the
-# fixture ones (loggertest, slippytest, migratortest), which CI excludes, so its numbers are
+# fixture ones (loggertest, migratortest), which CI excludes, so its numbers are
 # a different measurement and would judge against the wrong denominator.
 #
-# Like CI, it fails if the tests fail — coverage is not evaluated on a red suite. The
-# postgres and postgresmigrator modules need a container runtime for their testcontainers
-# integration tests; on Rancher Desktop that means
-#   DOCKER_HOST=unix://$$HOME/.rd/docker.sock TESTCONTAINERS_RYUK_DISABLED=true make check-coverage
+# Like CI, it fails if the tests fail — coverage is not evaluated on a red suite.
 .PHONY: check-coverage
 check-coverage: install-go-test-coverage
 	@if [ -z "$(PKG)" ]; then \
@@ -186,7 +183,7 @@ check-coverage-one:
 			--threshold-total=$(COVERAGE_THRESHOLD_TOTAL)
 
 # Mutation testing uses mutest, which mutates and runs the tests IN PLACE inside the
-# module directory. That matters here: several modules (slippy, slippyapi, ...) use
+# module directory. That matters here: several modules (github, clickhousemigrator, ...) use
 # relative `replace ... => ../<module>` directives, so any mutation tool that copies the
 # module elsewhere before testing cannot resolve them — every build fails, every mutant
 # is scored "killed", and the run reports a meaningless 100%. If you ever swap tools,
@@ -227,7 +224,7 @@ mutation: install-mutest
 
 # Mutation-test a module in full, ignoring the diff — a periodic audit, not a pre-merge
 # gate. Expect survivors in legacy code, so pass an explicit threshold when auditing,
-# e.g. `make mutation-all PKG=slippy MUTATION_THRESHOLD=80`.
+# e.g. `make mutation-all PKG=github MUTATION_THRESHOLD=80`.
 .PHONY: mutation-all
 mutation-all: install-mutest
 	@if [ -z "$(PKG)" ]; then \

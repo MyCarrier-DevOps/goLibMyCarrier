@@ -37,8 +37,16 @@ func TestRouteInstance(t *testing.T) {
 		},
 
 		// Retired development-lab-* names (labs moved to the labs cluster) → dev.
-		{name: "retired development-lab-dev prefix → dev", appName: "development-lab-dev-pythonexample", want: InstanceDev},
-		{name: "retired development-lab-preprod prefix → dev", appName: "development-lab-preprod-pythonexample", want: InstanceDev},
+		{
+			name:    "retired development-lab-dev prefix → dev",
+			appName: "development-lab-dev-pythonexample",
+			want:    InstanceDev,
+		},
+		{
+			name:    "retired development-lab-preprod prefix → dev",
+			appName: "development-lab-preprod-pythonexample",
+			want:    InstanceDev,
+		},
 		{name: "retired development-lab-dev-x → dev", appName: "development-lab-dev-x", want: InstanceDev},
 		{name: "retired lab-dev mixed case → dev", appName: "Development-Lab-Dev-X", want: InstanceDev},
 		{

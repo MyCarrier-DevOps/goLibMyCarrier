@@ -12,8 +12,7 @@ unless the push changes only `docs/**`, `.claude/**`, Markdown files at the top 
 "Create Release" releases:
 
 * unit tests of every module;
-* lint and the vulnerability scan of every module;
-* `integration-test-slippy`.
+* lint and the vulnerability scan of every module.
 
 A push to any other branch runs no workflow and releases nothing. A pull request to `main`
 runs the checks but never releases.
@@ -68,7 +67,7 @@ replaced by `-`, and `<n>` is the number of commits since `main` (at least 1). S
 Try the change in a consumer before you merge:
 
 ```bash
-go get github.com/MyCarrier-DevOps/goLibMyCarrier/slippy@v1.6.0-feature-devops-580-teams-threads.5
+go get github.com/MyCarrier-DevOps/goLibMyCarrier/teamsbot@v1.6.0-feature-devops-580-teams-threads.5
 ```
 
 This repository is public, so proxy.golang.org keeps every tag for good, whether or not the
