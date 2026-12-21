@@ -7,7 +7,7 @@ toolchain go1.27.4
 require (
 	github.com/MyCarrier-DevOps/goLibMyCarrier/logger v1.4.1
 	github.com/bradleyfalzon/ghinstallation/v2 v2.19.0
-	github.com/go-git/go-git/v5 v5.19.4
+	github.com/go-git/go-git/v5 v5.19.5
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/go-github/v82 v82.0.0
 	github.com/jferrl/go-githubauth v1.12.0
